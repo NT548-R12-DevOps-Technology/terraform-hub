@@ -27,30 +27,22 @@ Terraform outputs are intentionally structured to be consumed by external automa
 
 ---
 
-## 2.1 Staging Environment
+## 2.1 k0s Platform (`environments/k0s/`)
 
-The **staging environment** serves as a controlled platform for provisioning and validating a Kubernetes-ready infrastructure before applying similar architectural patterns to production environments.
+The **k0s platform** is split into a shared services VPC (`k0s/shared`) and 3 independent Kubernetes clusters (`dev`, `stag`, `prod`) connected via VPC Peering:
+
+| Environment | VPC CIDR | Prefix | Nodes & Specs | Ansible Inventory |
+| --- | --- | --- | --- | --- |
+| `k0s/shared` | `10.19.0.0/16` | `k0s-shared` | OpenVPN (`t3.micro`), Observability (`monitoring` `t3.medium` `.21.10`: Grafana + Prometheus + Loki) (`Harbor + MinIO` temporarily commented out) | `ansible-hub/inventories/k0s/shared/` |
+| `k0s/dev` | `10.10.0.0/16` | `k0s-dev` | 1 Master (`t3.small`, 8 GiB) + 1 Worker (`t3.medium`, 30 GiB EBS) + ALB + Peering | `ansible-hub/inventories/k0s/dev/` |
+| `k0s/stag` | `10.11.0.0/16` | `k0s-stag` | 1 Master (`t3.small`, 8 GiB) + 3 Workers (`t3.medium`, 30 GiB EBS across 3 AZs) + ALB + Peering | `ansible-hub/inventories/k0s/stag/` |
+| `k0s/prod` | `10.12.0.0/16` | `k0s-prod` | 1 Master (`t3.small`, 8 GiB) + 3 Workers (`t3.medium`, 30 GiB EBS across 3 AZs) + ALB + Peering | `ansible-hub/inventories/k0s/prod/` |
 
 ![Staging Environment Architecture](images/staging-env.png)
 
-### Staging Environment Characteristics
+### List k0s EC2 instances
 
-- Deployment across multiple Availability Zones
-- A dedicated VPC with isolated private and public subnets
-- Private subnets for Kubernetes nodes and internal services
-- Public subnets reserved for controlled management access
-- Dedicated infrastructure for observability components
-- Controlled outbound internet access via a NAT Gateway
-
-The staging environment is primarily used to support a
-**self-managed k0s Kubernetes cluster** deployed on EC2 instances
-and focuses on validating infrastructure correctness, network
-isolation, and Kubernetes compatibility.
-
-### List staging EC2 instances
-
-Use AWS CLI to show all non-terminated EC2 instances in the Singapore staging
-region as a table:
+Use AWS CLI to show all non-terminated EC2 instances in the Singapore region as a table:
 
 ```bash
 aws ec2 describe-instances \
@@ -60,9 +52,55 @@ aws ec2 describe-instances \
   --output table
 ```
 
+### Provision `k0s/shared` (Apply First)
+
+`k0s/shared` creates `k0s-shared-vpc`, OpenVPN bastion, and the Observability node (`10.19.21.10`). Deploy it **before** `dev`, `stag`, or `prod` so VPC peering can look up `k0s-shared-vpc`:
+
+```powershell
+cd environments/k0s/shared
+terraform init
+terraform validate
+terraform plan
+terraform apply
+```
+
+### Provision Independent `k0s` Clusters (`dev`, `stag`, `prod`)
+
+Each cluster can be created or destroyed independently to save cost:
+
+```powershell
+# Dev cluster (1 master t3.small + 1 worker t3.medium, 30 GiB EBS)
+cd environments/k0s/dev
+terraform init
+terraform plan
+terraform apply
+
+# Staging cluster (1 master t3.small + 3 workers t3.medium, 30 GiB EBS)
+cd environments/k0s/stag
+terraform init
+terraform plan
+terraform apply
+
+# Production cluster (1 master t3.small + 3 workers t3.medium, 30 GiB EBS across 3 AZs)
+cd environments/k0s/prod
+terraform init
+terraform plan
+terraform apply
+```
+
+To tear down an individual cluster without affecting `k0s/shared` or other clusters:
+
+```powershell
+terraform -chdir=environments/k0s/dev destroy
+terraform -chdir=environments/k0s/stag destroy
+terraform -chdir=environments/k0s/prod destroy
+# Destroy shared last after all peered clusters are destroyed:
+terraform -chdir=environments/k0s/shared destroy
+```
+
 ---
 
-## 2.2 Production Environment
+## 2.2 EKS Platform (`environments/eks/`)
 
 The **production environment** represents a highly available, secure, and cloud-native Kubernetes platform deployed on **Amazon Elastic Kubernetes Service (EKS)**.
 
@@ -141,38 +179,30 @@ This design follows AWS and Kubernetes best practices by isolating application w
 
 ## 3. Setup and Provisioning
 
-Clone the repository along with its submodules:
+### 3.1 Generate SSH Keypair (1st time)
 
-```bash
-git clone --recurse-submodules https://github.com/tienphatng237/cloud-native-k8s-infrastructure.git
+Run from `project/terraform-hub/`:
+
+**PowerShell (Windows):**
+```powershell
+New-Item -ItemType Directory -Force -Path ..\key_pair | Out-Null; ssh-keygen -t rsa -b 4096 -f ..\key_pair\k0s_key -N '""' -C "k0s-key"
 ```
 
-Navigate to the Terraform Hub and select the target environment:
-
+**Bash / WSL (Linux):**
 ```bash
-cd cloud-native-k8s-infrastructure/terraform-hub/environments/<environment>
+mkdir -p ../key_pair && ssh-keygen -t rsa -b 4096 -f ../key_pair/k0s_key -N "" -C "k0s-key" && chmod 600 ../key_pair/k0s_key
 ```
 
-Initialize and validate the Terraform configuration:
+### 3.2 Provision `eks`
 
-```bash
+```powershell
+cd environments/eks
 terraform init
-terraform validate
-```
-
-Review the execution plan:
-
-```bash
 terraform plan
-```
-
-Provision the infrastructure:
-
-```bash
 terraform apply
 ```
 
-After the apply step completes, Terraform outputs will expose infrastructure metadata that can be consumed by Ansible for subsequent configuration and Kubernetes bootstrapping steps.
+After `apply` completes, Terraform writes the Ansible inventories under `ansible-hub/inventories/k0s/<env>/` (for `k0s`) or `ansible/inventories/production/` (for `eks`).
 
 ---
 ## 4. Repository Scope and Responsibilities

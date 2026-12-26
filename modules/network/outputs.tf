@@ -24,6 +24,10 @@ output "observability_subnet_ids" {
   value = local.observability_private_subnet_ids
 }
 
+output "public_route_table_id" {
+  value = aws_route_table.public.id
+}
+
 output "private_route_table_id" {
   value = aws_route_table.private.id
 }

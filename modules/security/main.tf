@@ -1,9 +1,11 @@
 locals {
-  vpn_cidrs = var.vpn_cidr == null ? [] : [var.vpn_cidr]
+  vpn_cidrs          = var.vpn_cidr == null ? [] : [var.vpn_cidr]
+  k0s_internal_cidrs = compact(concat([var.vpc_cidr], var.shared_vpc_cidr != null ? [var.shared_vpc_cidr] : []))
+  observ_cidrs       = distinct(concat([var.vpc_cidr], local.vpn_cidrs, var.allowed_workload_cidrs))
 }
 
 resource "aws_security_group" "k0s" {
-  name   = "k0s-staging-sg"
+  name   = "${var.name_prefix}-k0s-sg"
   vpc_id = var.vpc_id
 
   dynamic "ingress" {
@@ -39,12 +41,12 @@ resource "aws_security_group" "k0s" {
     }
   }
 
-  # Internal cluster traffic
+  # Internal cluster & peered shared observability traffic
   ingress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = local.k0s_internal_cidrs
   }
 
   egress {
@@ -56,7 +58,7 @@ resource "aws_security_group" "k0s" {
 }
 
 resource "aws_security_group" "openvpn" {
-  name   = "openvpn-sg"
+  name   = "${var.name_prefix}-openvpn-sg"
   vpc_id = var.vpc_id
 
   ingress {
@@ -82,7 +84,7 @@ resource "aws_security_group" "openvpn" {
 }
 
 resource "aws_security_group" "alb" {
-  name   = "alb-sg"
+  name   = "${var.name_prefix}-alb-sg"
   vpc_id = var.vpc_id
 
   ingress {
@@ -102,29 +104,23 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_security_group" "observability" {
-  name   = "observability-staging-sg"
+  name   = "${var.name_prefix}-observability-sg"
   vpc_id = var.vpc_id
 
-  dynamic "ingress" {
-    for_each = local.vpn_cidrs
-    content {
-      from_port   = 22
-      to_port     = 22
-      protocol    = "tcp"
-      cidr_blocks = [ingress.value]
-      description = "SSH from VPN clients"
-    }
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = local.observ_cidrs
+    description = "SSH from VPC (OpenVPN NAT), VPN clients, and peered workloads"
   }
 
-  dynamic "ingress" {
-    for_each = local.vpn_cidrs
-    content {
-      from_port   = -1
-      to_port     = -1
-      protocol    = "icmp"
-      cidr_blocks = [ingress.value]
-      description = "ICMP from VPN clients"
-    }
+  ingress {
+    from_port   = -1
+    to_port     = -1
+    protocol    = "icmp"
+    cidr_blocks = local.observ_cidrs
+    description = "ICMP from VPC (OpenVPN NAT), VPN clients, and peered workloads"
   }
 
   ingress {
@@ -136,26 +132,34 @@ resource "aws_security_group" "observability" {
   }
 
   ingress {
+    from_port   = 3000
+    to_port     = 3000
+    protocol    = "tcp"
+    cidr_blocks = local.observ_cidrs
+    description = "Grafana from VPC and VPN clients"
+  }
+
+  ingress {
     from_port   = 9090
     to_port     = 9090
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
-    description = "Prometheus from VPC workloads"
+    cidr_blocks = local.observ_cidrs
+    description = "Prometheus from VPC and peered workloads"
   }
 
   ingress {
     from_port   = 3100
     to_port     = 3100
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
-    description = "Loki from VPC workloads"
+    cidr_blocks = local.observ_cidrs
+    description = "Loki from VPC and peered workloads"
   }
 
   ingress {
     from_port   = 3200
     to_port     = 3200
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = local.observ_cidrs
     description = "Tempo query API from VPC workloads"
   }
 
@@ -163,7 +167,7 @@ resource "aws_security_group" "observability" {
     from_port   = 4317
     to_port     = 4318
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = local.observ_cidrs
     description = "Tempo OTLP from VPC workloads"
   }
 

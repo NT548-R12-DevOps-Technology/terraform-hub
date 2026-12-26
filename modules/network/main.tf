@@ -104,7 +104,7 @@ resource "aws_vpc" "this" {
   enable_dns_hostnames = true
 
   tags = {
-    Name = "k0s-vpc"
+    Name = "${var.name_prefix}-vpc"
   }
 }
 
@@ -230,6 +230,10 @@ resource "aws_route_table" "public" {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.this.id
   }
+
+  tags = {
+    Name = "${var.name_prefix}-public-rt"
+  }
 }
 
 resource "aws_route_table_association" "public" {
@@ -244,6 +248,10 @@ resource "aws_route_table_association" "public" {
 # ==================================================
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
+
+  tags = {
+    Name = "${var.name_prefix}-private-rt"
+  }
 }
 
 # Default outbound route for private subnets (Internet access via NAT)

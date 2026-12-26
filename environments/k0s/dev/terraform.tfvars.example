@@ -1,0 +1,42 @@
+# =========================
+# AWS & Global (k0s - dev)
+# =========================
+region = "ap-southeast-1"
+
+public_key_path = "../../../../key_pair/k0s_key.pub"
+
+# =========================
+# Networking & Shared Peering
+# =========================
+vpc_cidr              = "10.10.0.0/16"
+enable_shared_peering = true
+shared_vpc_cidr       = "10.19.0.0/16"
+enable_openvpn        = false
+vpn_cidr              = "10.8.0.0/24"
+
+# =========================
+# k0s Cluster (Dev: 1 master t3.small + 1 worker t3.medium, 30 GiB EBS)
+# =========================
+k0s_master_instance_type    = "t3.small"
+k0s_worker_instance_type    = "t3.medium"
+k0s_master_root_volume_size = 8
+k0s_worker_root_volume_size = 30
+
+k0s_nodes = {
+  master = {
+    subnet_index = 0
+    private_ip   = "10.10.11.10"
+  }
+
+  worker1 = {
+    subnet_index = 0
+    private_ip   = "10.10.11.11"
+  }
+}
+
+# =========================
+# Load Balancer & Ansible
+# =========================
+enable_kubernetes_alb = true
+alb_target_port       = 30293
+ansible_inventory_dir = "../../../../ansible-hub/inventories/k0s/dev"

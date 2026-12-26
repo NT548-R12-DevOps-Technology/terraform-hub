@@ -1,0 +1,47 @@
+# =========================
+# AWS & Global (k0s - shared)
+# =========================
+region = "ap-southeast-1"
+
+public_key_path = "../../../../key_pair/k0s_key.pub"
+
+# =========================
+# Networking & OpenVPN
+# =========================
+vpc_cidr               = "10.19.0.0/16"
+allowed_workload_cidrs = ["10.10.0.0/16", "10.11.0.0/16", "10.12.0.0/16"]
+vpn_cidr               = "10.8.0.0/24"
+
+openvpn_instance_type       = "t3.micro"
+openvpn_public_subnet_index = 2
+
+# =========================
+# Observability Node (AZ1 10.19.21.0/24: Grafana + Prometheus + Loki)
+# =========================
+observability_instance_type    = "t3.medium"
+observability_root_volume_size = 20
+
+observability_nodes = {
+  monitoring = {
+    subnet_index = 0
+    private_ip   = "10.19.21.10"
+  }
+}
+
+# =========================
+# Harbor + MinIO (AZ3) - Temporarily commented out
+# =========================
+# enable_harbor_minio           = false
+# harbor_minio_instance_type    = "t3.medium"
+# harbor_minio_root_volume_size = 50
+# harbor_minio_nodes = {
+#   harbor_minio = {
+#     subnet_index = 2
+#     private_ip   = "10.19.23.10"
+#   }
+# }
+
+# =========================
+# Ansible Inventory
+# =========================
+ansible_inventory_dir = "../../../../ansible-hub/inventories/k0s/shared"

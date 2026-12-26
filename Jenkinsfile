@@ -4,7 +4,7 @@ pipeline {
   parameters {
     choice(
       name: 'ENV',
-      choices: ['staging', 'production'],
+      choices: ['k0s/shared', 'k0s/dev', 'k0s/stag', 'k0s/prod', 'eks'],
       description: 'Terraform environment to validate'
     )
   }

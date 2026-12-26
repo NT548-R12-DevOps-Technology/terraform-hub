@@ -8,6 +8,6 @@ resource "aws_instance" "this" {
   source_dest_check = false
 
   tags = {
-    Name = "openvpn_server"
+    Name = var.name_prefix != "" ? "${var.name_prefix}-openvpn" : "openvpn_server"
   }
 }

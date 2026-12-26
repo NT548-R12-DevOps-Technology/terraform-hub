@@ -1,3 +1,9 @@
+variable "name_prefix" {
+  description = "Resource name prefix (e.g. k0s-dev, k0s-stag, k0s-prod, k0s-shared)"
+  type        = string
+  default     = "k0s"
+}
+
 variable "vpc_cidr" {}
 
 variable "azs" {}

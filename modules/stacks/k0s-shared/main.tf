@@ -93,9 +93,9 @@ module "observability" {
   nodes               = var.observability_nodes
 }
 
-/* Temporarily disabled: Harbor + MinIO commented out.
+/* Temporarily disabled: MinIO node commented out.
 # -------------------------
-# Optional Harbor + MinIO (AZ3)
+# MinIO Node (AZ3)
 # -------------------------
 resource "aws_security_group" "harbor_minio" {
   count  = var.enable_harbor_minio ? 1 : 0
@@ -142,6 +142,7 @@ module "harbor_minio" {
   count  = var.enable_harbor_minio ? 1 : 0
   source = "../../compute/observability"
 
+  name_prefix         = local.name_prefix
   ami                 = local.ami_id
   instance_type       = var.harbor_minio_instance_type
   root_volume_size    = var.harbor_minio_root_volume_size

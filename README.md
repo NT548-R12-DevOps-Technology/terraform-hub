@@ -33,7 +33,7 @@ The **k0s platform** is split into a shared services VPC (`k0s/shared`) and 3 in
 
 | Environment | VPC CIDR | Prefix | Nodes & Specs | Ansible Inventory |
 | --- | --- | --- | --- | --- |
-| `k0s/shared` | `10.19.0.0/16` | `k0s-shared` | OpenVPN (`t3.micro`), Observability (`monitoring` `t3.medium` `.21.10`: Grafana + Prometheus + Loki) (`Harbor + MinIO` temporarily commented out) | `ansible-hub/inventories/k0s/shared/` |
+| `k0s/shared` | `10.19.0.0/16` | `k0s-shared` | OpenVPN (`t3.micro`), Observability (`monitoring` `t3.medium` `.21.10`: Grafana + Prometheus + Loki) (`MinIO` temporarily commented out) | `ansible-hub/inventories/k0s/shared/` |
 | `k0s/dev` | `10.10.0.0/16` | `k0s-dev` | 1 Master (`t3.small`, 8 GiB) + 1 Worker (`t3.medium`, 30 GiB EBS) + ALB + Peering | `ansible-hub/inventories/k0s/dev/` |
 | `k0s/stag` | `10.11.0.0/16` | `k0s-stag` | 1 Master (`t3.small`, 8 GiB) + 3 Workers (`t3.medium`, 30 GiB EBS across 3 AZs) + ALB + Peering | `ansible-hub/inventories/k0s/stag/` |
 | `k0s/prod` | `10.12.0.0/16` | `k0s-prod` | 1 Master (`t3.small`, 8 GiB) + 3 Workers (`t3.medium`, 30 GiB EBS across 3 AZs) + ALB + Peering | `ansible-hub/inventories/k0s/prod/` |

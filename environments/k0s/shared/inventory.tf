@@ -37,7 +37,7 @@ openvpn_extra_routes=${jsonencode(local.openvpn_extra_routes)}
 EOF
 }
 
-/* Temporarily disabled: Harbor + MinIO commented out.
+/* Temporarily disabled: MinIO node commented out.
 resource "local_file" "harbor_minio_inventory" {
   count    = var.enable_harbor_minio ? 1 : 0
   filename = "${var.ansible_inventory_dir}/harbor_minio.ini"

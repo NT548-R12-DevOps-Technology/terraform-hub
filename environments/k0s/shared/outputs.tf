@@ -26,7 +26,7 @@ output "observability_private_ips" {
   value = module.stack.observability_private_ips
 }
 
-/* Temporarily disabled: Harbor + MinIO commented out.
+/* Temporarily disabled: MinIO node commented out.
 output "harbor_minio_private_ips" {
   value = module.stack.harbor_minio_private_ips
 }

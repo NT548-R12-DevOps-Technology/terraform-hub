@@ -29,13 +29,13 @@ observability_nodes = {
 }
 
 # =========================
-# Harbor + MinIO (AZ3) - Temporarily commented out
+# MinIO Node (AZ3 10.19.23.0/24) - Temporarily commented out
 # =========================
 # enable_harbor_minio           = false
-# harbor_minio_instance_type    = "t3.medium"
-# harbor_minio_root_volume_size = 50
+# harbor_minio_instance_type    = "t3.small"
+# harbor_minio_root_volume_size = 30
 # harbor_minio_nodes = {
-#   harbor_minio = {
+#   minio = {
 #     subnet_index = 2
 #     private_ip   = "10.19.23.10"
 #   }

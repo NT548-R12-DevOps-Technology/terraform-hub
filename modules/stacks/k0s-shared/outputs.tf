@@ -30,7 +30,7 @@ output "observability_private_ips" {
   value = [for i in module.observability.instances : i.private_ip]
 }
 
-/* Temporarily disabled: Harbor + MinIO commented out.
+/* Temporarily disabled: MinIO node commented out.
 output "harbor_minio_nodes" {
   value = var.enable_harbor_minio ? module.harbor_minio[0].nodes : {}
 }
